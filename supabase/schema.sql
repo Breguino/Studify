@@ -259,3 +259,43 @@ create policy "files: sostituzione propria" on storage.objects for update to aut
   with check (bucket_id = 'files' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "files: cancellazione propria" on storage.objects for delete to authenticated
   using (bucket_id = 'files' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 7. Registro degli errori (api/_errors.js): errori del browser (/api/segnala) e delle funzioni Vercel. Una riga per errore
+-- e giorno, con un contatore; niente utente, IP o contenuti. Si legge dal Table Editor (error_log) o con
+-- `select * from public.error_log order by last_at desc;`. Scrive solo log_error, con la chiave di servizio.
+create table public.error_log (
+  fingerprint text not null,
+  day date not null default current_date,
+  source text not null,
+  kind text not null,
+  message text not null,
+  stack text not null default '',
+  place text not null default '',
+  release text not null default '',
+  browser text not null default '',
+  count integer not null default 1,
+  first_at timestamptz not null default now(),
+  last_at timestamptz not null default now(),
+  primary key (fingerprint, day)
+);
+alter table public.error_log enable row level security; -- nessuna regola: utenti e visitatori non leggono né scrivono
+revoke all on public.error_log from anon, authenticated;
+
+-- Tiene 30 giorni e al massimo 500 errori diversi al giorno (chi mandasse segnalazioni a raffica non riempie il database).
+create or replace function public.log_error(p_fingerprint text, p_source text, p_kind text, p_message text, p_stack text,
+  p_place text, p_release text, p_browser text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.error_log where day < current_date - 30;
+  if not exists (select 1 from public.error_log where fingerprint = p_fingerprint and day = current_date)
+     and (select count(*) from public.error_log where day = current_date) >= 500 then
+    return;
+  end if;
+  insert into public.error_log (fingerprint, source, kind, message, stack, place, release, browser)
+  values (left(p_fingerprint, 32), left(p_source, 20), left(p_kind, 20), left(p_message, 300), left(p_stack, 400),
+          left(p_place, 60), left(p_release, 40), left(p_browser, 40))
+  on conflict (fingerprint, day) do update
+    set count = public.error_log.count + 1, last_at = now(), release = excluded.release, browser = excluded.browser;
+end $$;
+revoke all on function public.log_error(text, text, text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.log_error(text, text, text, text, text, text, text, text) to service_role;

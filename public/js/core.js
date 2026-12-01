@@ -8,6 +8,7 @@ export const core = {
   downloads: null, // funzione di salvataggio file (solo nella pagina Claude)
   credit: null, // versione web: () => Promise<{ spent, limit }>, credito di Claude del mese (public/js/credit.js)
   creditChanged: null, // versione web: da chiamare dopo una richiesta a Claude (il consumo è cambiato)
+  reportError: null, // versione web: (errore, tipo) => segnala l'errore al registro (web/report.js)
   rerender: () => {},
   onRender: new Set(), // funzioni chiamate dopo ogni disegno di pagina (es. togliere ascoltatori delle sessioni lasciate)
 };

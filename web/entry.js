@@ -10,6 +10,7 @@ import { pdfImages, readPdf } from "../artifact/pdf-text.js";
 import { createAuth } from "./auth.js";
 import { creditUsage, installClaude } from "./claude.js";
 import { createGate } from "./gate.js";
+import { installErrorReports } from "./report.js";
 
 /* global __SUPABASE_URL__, __SUPABASE_KEY__ */
 const url = __SUPABASE_URL__;
@@ -20,6 +21,9 @@ const initialHash = /access_token=|error_code=|error=/.test(location.hash) ? loc
 if (initialHash) history.replaceState(null, "", `${location.pathname}#/`);
 // link incollato nella scheda già aperta: cambia solo il frammento, quindi si ricarica per leggerlo all'avvio
 addEventListener("hashchange", () => /access_token=|error_code=/.test(location.hash) && location.reload());
+
+// registro degli errori (solo testo tecnico ripulito): gli errori non gestiti e le pagine che non si disegnano
+core.reportError = installErrorReports();
 
 const auth = createAuth({ url, key });
 let claude = null;
