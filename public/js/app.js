@@ -71,6 +71,7 @@ function render() {
     main.append(route());
   } catch (e) {
     console.error(e);
+    core.reportError?.(e, "render");
     main.append(h("div", { class: "callout bad" }, `Errore: ${e.message}`));
   }
   for (const f of [...core.onRender]) f();

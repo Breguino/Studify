@@ -140,9 +140,16 @@ Il server email predefinito di Supabase invia pochissime email l'ora: per un uso
 `supabase/email/` (da incollare in *Authentication → Emails → Templates*). Per la prima prova con uno studente vero c'è
 una scaletta in `docs/prova-con-uno-studente.md`.
 
+**Registro degli errori.** Gli errori dell'app nel browser (non gestiti, o una pagina che non si disegna) vanno a `/api/segnala`;
+quelli delle funzioni Vercel (`/api/claude`, `/api/billing`, il webhook di Stripe: per esempio il credito di Anthropic esaurito)
+finiscono nei log di Vercel e anche lì. Tutto arriva nella tabella `error_log` di Supabase (parte 7 dello schema): una riga per
+errore e giorno con un contatore, il messaggio ripulito da email, nomi, titoli e testi (`shared/errors.js`), la pagina senza
+identificativi e il tipo di browser; niente account né IP. Si tiene 30 giorni, al massimo 500 errori diversi al giorno.
+Per leggerlo: *Table Editor → error_log*, oppure `select * from public.error_log order by last_at desc;` nell'editor SQL.
+
 `vercel.json` imposta build, cartella `dist-web`, regione della funzione (Francoforte, `fra1`, accanto al database), la rotta `/app`,
 durata massima (300 s), intestazioni di sicurezza (CSP senza script in linea, niente iframe) e cache lunga per `/js/`.
-Prove: `test/web.test.js` (funzione, accesso, `sample`, `db`, controlli di registrazione).
+Prove: `test/web.test.js` (funzione, accesso, `sample`, `db`, controlli di registrazione), `test/errors.test.js` (registro degli errori).
 
 ## Come funziona
 
@@ -518,11 +525,12 @@ dollaro per materiali molto lunghi: parti da pochi appunti per farti un'idea.
 
 ```
 server/           index.js (HTTP, job asincroni, sicurezza) · ai.js (Anthropic SDK) · schema.js (zod)
-shared/           prompts.js, normalize.js: usati sia dal server sia dalla pagina Claude (nessuna dipendenza)
+shared/           prompts.js, normalize.js: usati sia dal server sia dalla pagina Claude (nessuna dipendenza); errors.js (testo ripulito del registro degli errori)
 artifact/         versione pagina Claude: generate.js (sample), backend.js (db), api.js, entry.js, template, fake-claude (prove)
-web/              versione web: entry, auth (Supabase Auth), claude (sample/db/user), gate (accesso e account), backend, template, pagine legali
+web/              versione web: entry, auth (Supabase Auth), claude (sample/db/user), gate (accesso e account), backend, template, pagine legali,
+                  report (errori dell'app verso /api/segnala)
 api/              funzioni Vercel: /api/claude (_lib.js: controlli, costi, streaming), /api/billing e /api/stripe-webhook
-                  (_billing.js: piani, pagamento, portale, webhook); testate
+                  (_billing.js: piani, pagamento, portale, webhook), /api/segnala (_errors.js: registro degli errori); testate
 supabase/         schema.sql (tabelle, RLS, funzioni)
 scripts/          build-artifact.mjs (esbuild: pagina Claude, harness, --web)
 public/js/        logica pura (testata): dates, methods, srs, planner, progress, local-builder, tabular (CSV/xlsx), importers, timetable,

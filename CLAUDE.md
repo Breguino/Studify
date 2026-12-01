@@ -151,6 +151,10 @@ che crea `dist/harness.html`: la pagina Claude con un `window.claude` finto.
   che dà un `MissingFileError` con il messaggio giusto, e non `getFile` seguito da un errore generico.
   Per cancellare un file usa `store.delFile(id, materialeOEsame)`: lo cancella solo se nessun altro materiale lo usa
   (due copie dello stesso esame, dopo un'unione tra dispositivi, condividono i file).
+- **Registro degli errori (solo web)**: `web/report.js` manda a `/api/segnala` gli errori non gestiti e le pagine che non si
+  disegnano (`core.reportError`, chiamato dal router); le funzioni Vercel scrivono i loro errori con `serverLogger`/`withErrorLog`
+  (`api/_errors.js`). Tabella `error_log` di Supabase, 30 giorni. Il testo passa sempre da `cleanText` (`shared/errors.js`):
+  mai contenuti dell'utente o dell'AI nel registro, mai l'id dell'utente. Per vedere gli errori: `select * from public.error_log order by last_at desc`.
 - **Offline (solo web)**: il service worker (`web/sw.js`) mette in cache soltanto `/app` e i moduli `/js/*`, mai le risposte
   di Supabase o di `/api/claude`; i dati offline sono la copia in IndexedDB di `web/offline.js`.
 - **Abbonamenti (solo web)**: spenti finché su Vercel non c'è `BILLING=on` (guida in `docs/abbonamenti.md`). Piani e prezzi mostrati
@@ -221,9 +225,10 @@ web/               versione web: template.html, web.css, entry, auth, gate (acce
                    funzionalita.html e prezzi.html (pagine del sito; menu e piè di pagina li genera la build), site.js (script comuni),
                    offline.js (copia locale dello stato, testata), files.js (PDF e foto online con i piani a pagamento, testato)
                    e sw.js (service worker: installabile e offline)
-api/               funzioni Vercel /api/claude (_lib.js), /api/billing e /api/stripe-webhook (_billing.js, abbonamenti con Stripe): testate
+api/               funzioni Vercel /api/claude (_lib.js), /api/billing e /api/stripe-webhook (_billing.js, abbonamenti con Stripe),
+                   /api/segnala (_errors.js, registro degli errori): testate
 server/            server Node senza dipendenze (versione locale con chiave API)
-shared/            prompts.js, normalize.js (server e browser)
+shared/            prompts.js, normalize.js, errors.js (server e browser)
 supabase/          schema.sql
 scripts/           build-artifact.mjs
 test/              node --test (+ fixtures/)
