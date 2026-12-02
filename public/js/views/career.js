@@ -119,7 +119,8 @@ function content(p) {
 /** Riga per la home: a che punto sei. */
 export function careerSummary() {
   const courses = store.state.profile?.courses ?? [];
-  if (!courses.length) return null;
+  // sul telefono il libretto non è nella barra in alto: senza corsi resta almeno il link (su schermi larghi è nascosto)
+  if (!courses.length) return h("a", { class: "next-link career-link", href: "#/libretto" }, "Libretto: esami superati, CFU e media →");
   const s = careerStats(courses);
   const stat = (n, label) => h("span", { class: "career-stat" }, h("b", {}, n), h("span", { class: "muted" }, label));
   return h("a", { class: "card career-summary", href: "#/libretto", "aria-label": `Libretto: ${s.passed} di ${s.total} esami superati, ${s.cfuPassed} di ${s.cfuTotal} CFU${s.average != null ? `, media ${num(s.average)}` : ""}` },

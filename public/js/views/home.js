@@ -134,7 +134,7 @@ function nextExamHero(exam) {
       bar(frac, { tone: "good", label: "sessione di oggi", from: lastShown(`today-${dayKey}`, frac) }),
       h("div", { class: "stack next-tasks" }, s.tasks.map((t) => taskRow(exam, t, { compact: true }))),
       s.next
-        ? h("a", { class: "btn primary next-cta", href: taskHref(exam, s.next) ?? href }, `Inizia: ${s.next.title}`)
+        ? h("a", { class: "btn primary next-cta", href: taskHref(exam, s.next) ?? href }, `Inizia: ${s.next.title.replace(/^Studia: /, "")}`)
         : h("div", { class: `callout good${justFinished ? " just-finished" : ""}` }, h("b", {}, "Fatto per oggi."), " Domani il piano riparte da dove sei arrivato."),
       h("a", { class: "small next-link", href }, "Apri il piano di oggi →"),
     ];
