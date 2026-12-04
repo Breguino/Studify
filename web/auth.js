@@ -127,6 +127,22 @@ export function createAuth({
       if (data.access_token) save(data);
       return { confirm: !data.access_token };
     },
+    /**
+     * Accesso con un fornitore esterno (Google): si va su Supabase, poi su Google, e si torna a `redirectTo`
+     * con la sessione nel frammento (#access_token=…), come dopo il link di un'email (fromHash).
+     */
+    oauthUrl(provider, { redirectTo }) {
+      return `${url}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(redirectTo)}`;
+    },
+    /** Fornitori esterni attivi nel progetto Supabase ({ google: true, … }); {} se non si riesce a saperlo. */
+    async providers() {
+      try {
+        const r = await fetchFn(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+        return r.ok ? ((await r.json()).external ?? {}) : {};
+      } catch {
+        return {};
+      }
+    },
     async signIn({ email, password }) {
       save(await call("token?grant_type=password", { body: { email, password } }));
       return session;

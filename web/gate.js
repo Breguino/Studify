@@ -16,7 +16,42 @@ const PRIVACY_CHANGES = "Con un abbonamento Base o Pro, i PDF e le foto che cari
 export const privacyOutdated = (meta = {}, current = PRIVACY_VERSION) =>
   !!meta.terms_version && ([meta.privacy_version, meta.privacy_seen].filter(Boolean).sort().at(-1) ?? "") < current;
 
+/**
+ * Chi entra con Google non passa dal modulo di registrazione: termini, informativa e maggiore età si chiedono dopo,
+ * una volta, prima di aprire l'app (puro, testato). Gli account con la password restano come sono.
+ */
+export function needsGoogleConsent(user) {
+  if (!user || user.user_metadata?.terms_version) return false;
+  const a = user.app_metadata ?? {};
+  return [a.provider, ...(a.providers ?? [])].includes("google");
+}
+
+/** Controlli del consenso dopo l'accesso con Google (puri, testati): quelli della registrazione senza email e password. */
+export const consentProblems = (v) => signupProblems({ email: "x@x.it", password: "abcdefgh1", ...v });
+
 const redirectTo = () => `${location.origin}${location.pathname}`;
+/** Il marchio «G» di Google, come chiedono le sue regole per i pulsanti di accesso (SVG in linea, niente risorse esterne). */
+function googleMark() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 48 48");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("aria-hidden", "true");
+  for (const [fill, d] of [
+    ["#EA4335", "M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"],
+    ["#4285F4", "M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"],
+    ["#FBBC05", "M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"],
+    ["#34A853", "M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"],
+  ]) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("fill", fill);
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
+  return svg;
+}
+
 const field = (label, input, hint) => h("label", {}, label, input, hint ? h("span", { class: "hint" }, hint) : null);
 
 /** Controlli del modulo di registrazione (puri, testati): elenco di errori in italiano. */
@@ -67,6 +102,7 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
   let resolveReady;
   const ready = new Promise((r) => (resolveReady = r));
   let overlay = null;
+  let providers = null; // fornitori di accesso attivi (Google): chiesti a Supabase una volta sola
   let userId = auth.user?.id ?? null;
 
   const setInert = (on) => {
@@ -102,6 +138,21 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
     const emailInput = () => h("input", { type: "email", name: "email", autocomplete: "email", required: true, value: email, inputmode: "email" });
     const pwd = (autocomplete) => h("input", { type: "password", name: "password", autocomplete, required: true, minlength: MIN_PASSWORD });
 
+    const box = (name, ...label) => h("label", { class: "check" }, h("input", { type: "checkbox", name, required: true }), h("span", {}, ...label));
+    const consentBoxes = () => [
+      box("terms", "Ho letto e accetto i ", h("a", { href: "termini.html", target: "_blank", rel: "noopener" }, "Termini e condizioni"), "."),
+      box("privacy", "Ho letto l'", h("a", { href: "privacy.html", target: "_blank", rel: "noopener" }, "Informativa privacy"), ", compreso l'invio dei materiali a Claude (Anthropic, Stati Uniti) per generare i contenuti."),
+      box("adult", "Ho almeno 18 anni."),
+    ];
+    /** «Continua con Google»: compare solo se Google è attivo nel progetto Supabase (auth.providers). */
+    const googleBlock = () => {
+      const block = h("div", { class: "stack oauth", hidden: true },
+        h("button", { class: "btn google-btn", type: "button", onclick: () => location.assign(auth.oauthUrl("google", { redirectTo: redirectTo() })) }, googleMark(), "Continua con Google"),
+        h("p", { class: "auth-or small muted" }, "oppure con email"));
+      (providers ??= auth.providers()).then((p) => (block.hidden = !p.google));
+      return block;
+    };
+
     let body;
     if (mode === "login") {
       const form = h("form", { class: "stack", novalidate: true }, field("Email", emailInput()), field("Password", pwd("current-password")),
@@ -121,9 +172,8 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
           busy(form, false);
         }
       });
-      body = form;
+      body = h("div", { class: "stack" }, googleBlock(), form);
     } else if (mode === "signup") {
-      const box = (name, ...label) => h("label", { class: "check" }, h("input", { type: "checkbox", name, required: true }), h("span", {}, ...label));
       const shownAt = Date.now();
       const form = h("form", { class: "stack", novalidate: true },
         // campo trappola: fuori dallo schermo, saltato dalla tastiera e dai lettori di schermo; i bot lo compilano
@@ -132,9 +182,7 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
         field("Password", pwd("new-password"), `Almeno ${MIN_PASSWORD} caratteri, con lettere e numeri.`),
         h("fieldset", { class: "consents" },
           h("legend", {}, "Per creare l'account"),
-          box("terms", "Ho letto e accetto i ", h("a", { href: "termini.html", target: "_blank", rel: "noopener" }, "Termini e condizioni"), "."),
-          box("privacy", "Ho letto l'", h("a", { href: "privacy.html", target: "_blank", rel: "noopener" }, "Informativa privacy"), ", compreso l'invio dei materiali a Claude (Anthropic, Stati Uniti) per generare i contenuti."),
-          box("adult", "Ho almeno 18 anni.")),
+          ...consentBoxes()),
         h("button", { class: "btn primary", type: "submit" }, "Crea l'account"));
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -156,6 +204,35 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
           });
           if (confirm) show("login", { email: v.email, notice: `Ti abbiamo mandato un'email a ${v.email}: apri il link per attivare l'account, poi accedi. Non la trovi? Controlla anche nello spam.` });
           else await signedIn();
+        } catch (err) {
+          say(err.message);
+          busy(form, false);
+        }
+      });
+      body = h("div", { class: "stack" }, googleBlock(), form);
+    } else if (mode === "consent") {
+      // primo accesso con Google: l'account esiste già, mancano termini, informativa e maggiore età
+      const form = h("form", { class: "stack", novalidate: true },
+        h("p", { class: "muted", style: { margin: 0 } }, `Hai fatto l'accesso con Google${auth.user?.email ? ` come ${auth.user.email}` : ""}. Prima di iniziare:`),
+        h("fieldset", { class: "consents" }, h("legend", {}, "Per usare Studify"), ...consentBoxes()),
+        h("button", { class: "btn primary", type: "submit" }, "Continua"),
+        h("button", { class: "btn ghost small", type: "button", onclick: async () => {
+          // senza consenso l'account appena creato non serve: si cancella (niente dati salvati), poi si esce
+          busy(form, true, "Annullamento…");
+          await rpc({ url, key, auth }, "delete_my_account").catch(() => {});
+          await auth.signOut().catch(() => {});
+          show("signup", { notice: "Account non creato. Puoi registrarti quando vuoi." });
+        } }, "Non accetto: annulla"));
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const v = { terms: form.terms.checked, privacy: form.privacy.checked, adult: form.adult.checked };
+        const problems = consentProblems(v);
+        markInvalid(form, ["terms", "privacy", "adult"].filter((n) => !v[n]));
+        if (problems.length) return say(h("ul", {}, ...problems.map((p) => h("li", {}, p))));
+        busy(form, true, "Un attimo…");
+        try {
+          await auth.updateMetadata({ terms_version: TERMS_VERSION, privacy_version: PRIVACY_VERSION, adult: true, accepted_at: new Date().toISOString() });
+          await signedIn();
         } catch (err) {
           say(err.message);
           busy(form, false);
@@ -211,7 +288,7 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
         h("a", { href: "#", role: "tab", "aria-current": mode === "login" ? "page" : null, "aria-selected": String(mode === "login"), onclick: (e) => (e.preventDefault(), show("login")) }, "Accedi"),
         h("a", { href: "#", role: "tab", "aria-current": mode === "signup" ? "page" : null, "aria-selected": String(mode === "signup"), onclick: (e) => (e.preventDefault(), show("signup")) }, "Registrati"))
       : null;
-    const title = { login: "Bentornato", signup: "Crea il tuo account", recover: "Password dimenticata", newPassword: "Scegli una nuova password" }[mode];
+    const title = { login: "Bentornato", signup: "Crea il tuo account", consent: "Ancora un passo", recover: "Password dimenticata", newPassword: "Scegli una nuova password" }[mode];
 
     overlay = h("div", { class: "auth-gate", role: "dialog", "aria-modal": "true", "aria-labelledby": "auth-title" },
       h("div", { class: "auth-wrap" },
@@ -237,6 +314,7 @@ export function createGate({ auth, url, key, beforeLeave = async () => {} }) {
   }
 
   async function signedIn() {
+    if (needsGoogleConsent(auth.user)) return show("consent");
     const id = auth.user?.id;
     await recordConsent().catch(() => {}); // il consenso è già nei metadati dell'account: la tabella è una copia
     if (userId && id !== userId) {

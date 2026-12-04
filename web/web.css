@@ -23,6 +23,11 @@ a.auth-logo { color: inherit; text-decoration: none; align-self: start; }
 .auth-card { position: relative; align-self: center; justify-self: center; width: min(100% - 48px, 440px); margin: 40px 0; padding: 30px; display: grid; gap: 16px; }
 .auth-card h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.02em; }
 .auth-tabs { margin: 0; }
+/* «Continua con Google» (gate.js): pulsante chiaro col marchio a colori, poi «oppure con email» tra due righe */
+.google-btn { gap: 10px; background: var(--surface); color: var(--text); border-color: var(--line-strong); }
+.google-btn svg { flex: 0 0 auto; }
+.auth-or { display: flex; align-items: center; gap: 10px; margin: 0; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .auth-tabs a { flex: 1; text-align: center; }
 .auth-status:empty { display: none; }
 .auth-status ul { margin: 0; padding-left: 18px; }

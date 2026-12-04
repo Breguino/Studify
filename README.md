@@ -140,6 +140,17 @@ Il server email predefinito di Supabase invia pochissime email l'ora: per un uso
 `supabase/email/` (da incollare in *Authentication → Emails → Templates*). Per la prima prova con uno studente vero c'è
 una scaletta in `docs/prova-con-uno-studente.md`.
 
+**Accesso con Google** (facoltativo). Il pulsante «Continua con Google» compare da solo quando Google è attivo nel progetto
+Supabase (lo dice `GET /auth/v1/settings`); finché non lo è, la schermata d'accesso resta com'è. Per attivarlo:
+1. *Google Cloud Console → APIs & Services → OAuth consent screen*: tipo *External*, nome «Studify», email di contatto,
+   dominio `studify-beta-dun.vercel.app`, link a privacy e termini; ambiti solo `email`, `profile`, `openid`.
+2. *Credentials → Create credentials → OAuth client ID*, tipo *Web application*. In *Authorized redirect URIs* l'indirizzo che
+   Supabase mostra nella pagina del fornitore Google (`https://<progetto>.supabase.co/auth/v1/callback`).
+3. *Supabase → Authentication → Sign In / Providers → Google*: attiva e incolla Client ID e Client secret (solo lì, mai in chat).
+4. In *Authentication → URL Configuration* serve `https://<dominio>/**` tra i Redirect URLs: il ritorno da Google è su `/app`.
+Chi entra con Google la prima volta accetta termini, informativa e maggiore età in una schermata a parte («Ancora un passo»,
+`needsGoogleConsent` in `web/gate.js`); se non accetta, l'account appena creato si cancella. Prove: `test/google-login.test.js`.
+
 **Registro degli errori.** Gli errori dell'app nel browser (non gestiti, o una pagina che non si disegna) vanno a `/api/segnala`;
 quelli delle funzioni Vercel (`/api/claude`, `/api/billing`, il webhook di Stripe: per esempio il credito di Anthropic esaurito)
 finiscono nei log di Vercel e anche lì. Tutto arriva nella tabella `error_log` di Supabase (parte 7 dello schema): una riga per

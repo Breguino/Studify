@@ -151,6 +151,9 @@ che crea `dist/harness.html`: la pagina Claude con un `window.claude` finto.
   che dà un `MissingFileError` con il messaggio giusto, e non `getFile` seguito da un errore generico.
   Per cancellare un file usa `store.delFile(id, materialeOEsame)`: lo cancella solo se nessun altro materiale lo usa
   (due copie dello stesso esame, dopo un'unione tra dispositivi, condividono i file).
+- **Accesso con Google (solo web)**: `auth.oauthUrl` / `auth.providers` in `web/auth.js`; il pulsante in `web/gate.js` compare solo se
+  Google è attivo su Supabase. La sessione torna nel frammento come dopo il link di un'email (`fromHash`). Chi entra con Google senza
+  consenso salvato passa da «Ancora un passo» (`needsGoogleConsent`): mai aprire l'app senza termini, informativa e maggiore età.
 - **Registro degli errori (solo web)**: `web/report.js` manda a `/api/segnala` gli errori non gestiti e le pagine che non si
   disegnano (`core.reportError`, chiamato dal router); le funzioni Vercel scrivono i loro errori con `serverLogger`/`withErrorLog`
   (`api/_errors.js`). Tabella `error_log` di Supabase, 30 giorni. Il testo passa sempre da `cleanText` (`shared/errors.js`):
