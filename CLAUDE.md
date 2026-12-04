@@ -84,7 +84,7 @@ Altri helper di `ui.js` (anche `icon(nome)`, icone SVG a tratto, e `stepper(n)`)
 | `.badge` | `.brand`, `.good`, `.warn`, `.bad` | etichetta a pillola |
 | `.pill` | `.on` | stato (es. «Claude» nella barra) |
 | `.callout` | `.warn`, `.bad`, `.good`, `.hints`, `.follow-up` | riquadro informativo |
-| `.tabs` | link con `aria-current="page"` | tab a pillola (segmented control) |
+| `.tabs` | link con `aria-current="page"` | tab a pillola (segmented control); se non stanno (telefono) la riga scorre, la scheda aperta va in vista e `.more-left`/`.more-right` sfumano il bordo (`tabsNav` in `views/hub.js`) |
 | `.bar` | `.good`, `.warn`, `.bad` | barra di avanzamento (`bar()`) |
 | `.task`, `.day` | `.done`, `.today` | piano di studio |
 | `.option` | `.correct`, `.wrong` | risposte del quiz |

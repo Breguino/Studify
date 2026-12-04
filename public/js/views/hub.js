@@ -51,9 +51,32 @@ export function hubView(exam, tab) {
     h("div", { class: "row between hub-head no-print" },
       h("div", { class: "hub-title" }, h("h1", {}, exam.name), examMeta(exam)),
       h("a", { class: "btn small", href: `#/exam/${exam.id}/edit` }, "Modifica")),
-    h("nav", { class: "tabs no-print", "aria-label": "Sezioni" }, TABS.map(([k, t]) => h("a", { href: `#/exam/${exam.id}/${k}`, "aria-current": k === tab ? "page" : null }, t))),
+    tabsNav(exam, tab),
     body,
   );
+}
+
+/**
+ * Le schede dell'esame. Sul telefono non stanno tutte: la riga scorre, la scheda aperta si porta in vista e una sfumatura
+ * sul bordo dice che ce ne sono altre (.more-left / .more-right), invece di lasciarle nascoste senza indizio.
+ */
+function tabsNav(exam, tab) {
+  const nav = h("nav", { class: "tabs no-print", "aria-label": "Sezioni" }, TABS.map(([k, t]) => h("a", { href: `#/exam/${exam.id}/${k}`, "aria-current": k === tab ? "page" : null }, t)));
+  const edges = () => {
+    const more = nav.scrollWidth - nav.clientWidth;
+    nav.classList.toggle("more-left", more > 2 && nav.scrollLeft > 2);
+    nav.classList.toggle("more-right", more > 2 && nav.scrollLeft < more - 2);
+  };
+  nav.addEventListener("scroll", edges, { passive: true });
+  requestAnimationFrame(() => {
+    const active = nav.querySelector("[aria-current]");
+    if (active && nav.scrollWidth > nav.clientWidth) {
+      const left = active.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+      nav.scrollLeft = left - (nav.clientWidth - active.offsetWidth) / 2;
+    }
+    edges();
+  });
+  return nav;
 }
 
 /* --------------------------------- OGGI --------------------------------- */
@@ -116,8 +139,9 @@ function weakCard(exam) {
     weak.map((t) => {
       const sc = stats[t.id]?.score;
       return h("div", { class: "weak-row" },
-        h("div", { class: "row between" }, h("span", {}, rich(t.title)), h("b", { class: sc == null ? "never" : "" }, sc == null ? "mai provato" : pct(sc))),
-        bar(sc ?? 0, { tone: sc == null ? "" : sc >= 0.7 ? "good" : sc >= 0.4 ? "warn" : "bad", label: `padronanza: ${t.title}` }));
+        h("div", { class: "row between" }, h("span", {}, rich(t.title)), // mai provato non è un errore: in grigio e senza la barra vuota, che sembrerebbe uno zero
+        h("b", { class: sc == null ? "never" : "" }, sc == null ? "da provare" : pct(sc))),
+        sc == null ? null : bar(sc, { tone: sc >= 0.7 ? "good" : sc >= 0.4 ? "warn" : "bad", label: `padronanza: ${t.title}` }));
     }),
     h("a", { class: "side-link", href: `#/exam/${exam.id}/progress` }, "Tutti i progressi →"));
 }

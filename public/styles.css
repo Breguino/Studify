@@ -166,6 +166,13 @@ a.career-summary { display: grid; gap: 12px; }
 .tabs { display: flex; gap: 4px; padding: 4px; margin: 16px 0 22px; overflow-x: auto; background: var(--surface-2); border-radius: 14px; }
 .tabs a { padding: 9px 14px; text-decoration: none; color: var(--muted); font-weight: 650; border-radius: 10px; white-space: nowrap; transition: color .15s, background-color .15s; }
 .tabs a:hover { color: var(--text); }
+/* più schede di quante ne stanno (telefono): sfumatura sul bordo da cui ne arrivano altre (tabsNav in views/hub.js) */
+.tabs { scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
+.tabs.more-right { mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }
+.tabs.more-left { mask-image: linear-gradient(to left, #000 calc(100% - 44px), transparent); }
+.tabs.more-left.more-right { mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+.career-link { display: none; }
+@media (max-width: 520px) { .career-link { display: inline-flex; align-self: flex-start; } }
 .tabs a[aria-current="page"] { color: var(--brand); background: var(--surface); box-shadow: 0 1px 2px rgba(20, 24, 40, .08); }
 
 label { display: grid; gap: 4px; font-weight: 600; font-size: .92rem; }
@@ -344,7 +351,7 @@ body:has(.gen-bar) #toasts { bottom: 96px; } /* gli avvisi sopra la barra, non s
 /* scheda di un esame: intestazione e «Oggi» */
 .back-link { justify-self: start; margin-bottom: 10px; font-weight: 600; color: var(--muted); text-decoration: none; }
 .back-link:hover { color: var(--text); }
-.hub-head { align-items: flex-end; }
+.hub-head { align-items: flex-start; } .hub-head > .btn { margin-top: 10px; } /* «Modifica» all'altezza del titolo */
 @media (max-width: 520px) { .hub-head { flex-wrap: nowrap; align-items: flex-start; gap: 12px; } .hub-head > .btn { margin-top: 6px; } }
 .days-more > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--brand); }
 .days-more[open] > summary { margin-bottom: 10px; }
@@ -369,7 +376,7 @@ body:has(.gen-bar) #toasts { bottom: 96px; } /* gli avvisi sopra la barra, non s
 .cal-row { gap: 10px; flex-wrap: wrap; }
 .cal-time { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .cal-time input { width: auto; }
-.weak-row { display: grid; gap: 6px; } .weak-row .bar { height: 6px; } .weak-row .never { color: var(--bad); }
+.weak-row { display: grid; gap: 6px; } .weak-row .bar { height: 6px; } .weak-row .never { color: var(--muted); font-weight: 600; }
 .weak-row > .row { flex-wrap: nowrap; align-items: baseline; } .weak-row > .row > span { min-width: 0; } .weak-row > .row > b { flex: 0 0 auto; }
 .side-link { font-weight: 700; text-decoration: none; }
 
